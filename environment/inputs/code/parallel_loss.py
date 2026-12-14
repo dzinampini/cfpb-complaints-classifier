@@ -1,37 +1,4 @@
 """Multi-threaded loss/gradient for scikit-learn's multinomial L-BFGS LogisticRegression.
-
-Why this exists
----------------
-``LogisticRegression(solver="lbfgs")`` spends almost all of its time in
-``LinearModelLoss.loss_gradient``, which performs two single-threaded scipy sparse
-products per function evaluation on the (n_samples x n_features) TF-IDF matrix:
-
-* forward:  ``raw = X @ W.T + b``            (n_samples x n_classes)
-* backward: ``grad = G.T @ X``               (n_classes x n_features)
-
-scikit-learn hard-codes ``n_threads = 1`` for this path and scipy's sparse kernels are
-single-threaded, so on a 1.4M x 200k matrix with ~280M non-zeros each L-BFGS iteration
-uses one core. scipy's sparse kernels *do* release the GIL, so the same work can be split
-over row blocks and run on a thread pool with no extra copies of the matrix.
-
-What is (and is not) changed
-----------------------------
-The objective, the optimizer (scipy L-BFGS-B with sklearn's exact options), the
-iteration count, tolerances, sample weights and regularization are untouched; only the
-evaluation of ``loss_gradient`` is parallelized:
-
-* raw predictions, point-wise losses/gradients, the loss value and the intercept
-  gradient are bit-for-bit identical to scikit-learn's serial implementation
-  (same dtypes, each row computed by the same scipy/Cython kernel, and the final
-  reductions done over the full arrays exactly as scikit-learn does);
-* the coefficient gradient is the sum of per-block partial products, which only
-  changes floating-point summation order (float32 rounding level, ~1e-7 relative);
-* the row-block partition and the reduction order are fixed, so results are
-  deterministic for a given ``n_threads``.
-
-The patch is installed only inside the ``threaded_loss_gradient`` context manager
-(around ``classifier.fit``) and restored afterwards, so the fitted/pickled model is a
-plain scikit-learn ``LogisticRegression`` with zero custom dependencies.
 """
 
 from __future__ import annotations

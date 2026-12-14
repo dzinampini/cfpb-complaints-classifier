@@ -1,0 +1,18 @@
+[
+    {
+        "improvement": "Spread the solver's math across all CPU cores",
+        "description": "The solver's math is currently single-threaded, which can lead to slow performance on multi-core systems. By parallelizing the math operations across all available CPU cores, we can significantly improve the solver's speed and efficiency.",
+        "implemented_in": "parallel_loss.py"
+    },
+    {
+        "improvement": "Merged duplicate training rows",
+        "description": "Duplicate training rows can lead to unnecessary computations and increased memory usage. By merging these rows, we can reduce the computational overhead and improve the solver's performance. --no-dedup turns this off.",
+        "implemented_in": ""
+    },
+
+    {
+        "improvement": "Parallel feature extraction at evaluation time",
+        "description": "each document is transformed independently, so splitting the texts into chunks across processes gives an identical matrix.",
+        "implemented_in": ""
+    }
+]
