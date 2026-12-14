@@ -36,6 +36,8 @@ from sklearn.metrics import (
 )
 from sklearn.pipeline import Pipeline
 
+import parallel_loss
+
 try:
     from sklearn.callback import FitCallback as _SklearnFitCallback
 except ImportError:
@@ -877,7 +879,8 @@ def train_and_evaluate(
                 )
 
             try:
-                with capture_solver_output(logger):
+                with capture_solver_output(logger), parallel_loss.threaded_loss_gradient() as grad_threads:
+                    logger.info("Computing L-BFGS loss/gradient on %d thread(s).", grad_threads)
                     if sample_weights is not None:
                         classifier.fit(X_train_transformed, y_train, sample_weight=sample_weights)
                     else:

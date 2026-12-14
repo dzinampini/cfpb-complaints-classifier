@@ -1,0 +1,233 @@
+2026-12-14 09:57:13 | INFO     | Starting orchestrated experiment 'run-12' (trace_id=run-12_20261214_075713)
+2026-12-14 09:57:13 | INFO     | Run directory:   /Users/mpini/mercor/afterquery/customer-ticket-classification-native/environment/inputs/runs/run-12
+2026-12-14 09:57:13 | INFO     | Config file:     /Users/mpini/mercor/afterquery/customer-ticket-classification-native/environment/inputs/runs/run-12/config.yaml
+2026-12-14 09:57:13 | INFO     | Data directory:  /Users/mpini/mercor/afterquery/customer-ticket-classification-native/environment/inputs/data/processed
+2026-12-14 09:57:13 | INFO     | Evaluate test:   True
+2026-12-14 09:57:13 | INFO     | Training log:    /Users/mpini/mercor/afterquery/customer-ticket-classification-native/environment/inputs/runs/run-12/training.log
+2026-12-14 09:57:13 | INFO     | Execution trace: /Users/mpini/mercor/afterquery/customer-ticket-classification-native/environment/inputs/logs/traces/run-12_20261214_075713.jsonl
+2026-12-14 09:57:13 | INFO     | ============================================================
+2026-12-14 09:57:13 | INFO     | [Step 1/12] Starting: split_data
+2026-12-14 09:57:13 | INFO     | Running chronological dataset split from /Users/mpini/mercor/afterquery/customer-ticket-classification-native/environment/inputs/data/raw/complaints_model_ready.csv -> /Users/mpini/mercor/afterquery/customer-ticket-classification-native/environment/inputs/data/processed
+2026-12-14 09:58:34 | INFO     | [Step 1/12] Completed: split_data (80.63s | peak RSS: 1006.5 MB)
+2026-12-14 09:58:34 | INFO     | ============================================================
+2026-12-14 09:58:34 | INFO     | [Step 2/12] Starting: load_config
+2026-12-14 09:58:34 | INFO     | Loaded config.yaml successfully.
+2026-12-14 09:58:34 | INFO     | [Step 2/12] Completed: load_config (0.00s | peak RSS: 1006.5 MB)
+2026-12-14 09:58:34 | INFO     | ============================================================
+2026-12-14 09:58:34 | INFO     | [Step 3/12] Starting: load_training_data
+2026-12-14 09:58:41 | INFO     | Raw training records: 1,650,388
+2026-12-14 09:58:41 | INFO     | [Step 3/12] Completed: load_training_data (7.26s | peak RSS: 1902.3 MB)
+2026-12-14 09:58:41 | INFO     | ============================================================
+2026-12-14 09:58:41 | INFO     | [Step 4/12] Starting: filter_training_data
+2026-12-14 09:58:42 | INFO     | Training date filter (>= 2018-01-01): dropped 247,254 legacy rows (1,403,134 remaining)
+2026-12-14 09:58:42 | INFO     |   Classes absent after 2018-01-01: ['Other Financial Services']
+2026-12-14 09:58:42 | INFO     | Retired class filter (active since 2019-12-31): no additional retired classes found
+2026-12-14 09:58:42 | INFO     | Training records after filtering: 1,403,134 / 1,650,388 (10 active classes)
+2026-12-14 09:58:42 | INFO     | [Step 4/12] Completed: filter_training_data (0.46s | peak RSS: 2006.3 MB)
+2026-12-14 09:58:42 | INFO     | ============================================================
+2026-12-14 09:58:42 | INFO     | [Step 5/12] Starting: load_validation_data
+2026-12-14 09:58:44 | INFO     | Validation records: 537,407
+2026-12-14 09:58:44 | INFO     | [Step 5/12] Completed: load_validation_data (2.32s | peak RSS: 2076.9 MB)
+2026-12-14 09:58:44 | INFO     | ============================================================
+2026-12-14 09:58:44 | INFO     | [Step 6/12] Starting: build_pipeline
+2026-12-14 09:58:44 | INFO     | Pipeline:
+Pipeline(steps=[('tfidf',
+                 TfidfVectorizer(dtype=<class 'numpy.float32'>, max_df=0.95,
+                                 max_features=200000, min_df=3,
+                                 ngram_range=(1, 2), strip_accents='unicode',
+                                 sublinear_tf=True,
+                                 token_pattern='(?u)\\b(?![xX]{2,}\\b)\\w\\w+\\b')),
+                ('classifier',
+                 LogisticRegression(C=3.0, max_iter=400, random_state=42,
+                                    solver='lbfgs', verbose=1))])
+2026-12-14 09:58:44 | INFO     | [Step 6/12] Completed: build_pipeline (0.06s | peak RSS: 2076.9 MB)
+2026-12-14 09:58:44 | INFO     | ============================================================
+2026-12-14 09:58:44 | INFO     | [Step 7/12] Starting: compute_sample_weights
+2026-12-14 09:58:44 | INFO     | Recency weighting enabled: half_life=1.5y, min_weight=0.15, gap_aware=True (max_gap_days=31)
+2026-12-14 09:58:44 | INFO     |   Recency weight range: min=0.2075, mean=0.5795, max=1.0000
+2026-12-14 09:58:44 | INFO     |   Compressed 1 missing-data gap(s):
+2026-12-14 09:58:44 | INFO     |     2023-08-31 -> 2024-11-01 (428 days)
+2026-12-14 09:58:45 | INFO     | Tempered class weighting enabled: alpha=0.45, max_weight=10.0
+2026-12-14 09:58:45 | INFO     |   Card Products                      : 1.1430
+2026-12-14 09:58:45 | INFO     |   Consumer Lending                   : 2.6205
+2026-12-14 09:58:45 | INFO     |   Credit Reporting                   : 0.4376
+2026-12-14 09:58:45 | INFO     |   Debt Collection                    : 0.9144
+2026-12-14 09:58:45 | INFO     |   Debt/Credit Management             : 10.0000
+2026-12-14 09:58:45 | INFO     |   Deposit Accounts                   : 1.2932
+2026-12-14 09:58:45 | INFO     |   Money Transfer & Virtual Currency  : 1.8854
+2026-12-14 09:58:45 | INFO     |   Mortgage                           : 1.3681
+2026-12-14 09:58:45 | INFO     |   Student Loan                       : 2.3093
+2026-12-14 09:58:45 | INFO     |   Vehicle Loan                       : 2.1658
+2026-12-14 09:58:45 | INFO     | Combined normalized sample_weight: min=0.2159, mean=1.0000, max=23.7751
+2026-12-14 09:58:45 | INFO     | [Step 7/12] Completed: compute_sample_weights (0.47s | peak RSS: 2076.9 MB)
+2026-12-14 09:58:45 | INFO     | ============================================================
+2026-12-14 09:58:45 | INFO     | [Step 8/12] Starting: fit_transform_features
+2026-12-14 10:02:58 | INFO     | Feature matrix shape: (1403134, 200000), dtype: float32, nnz: 280,098,678
+2026-12-14 10:02:58 | INFO     | [Step 8/12] Completed: fit_transform_features (253.51s | peak RSS: 3576.1 MB)
+2026-12-14 10:03:59 | INFO     | Merged 269,966 exact duplicate (narrative, label) training rows into weighted rows: 1,403,134 -> 1,133,168 rows, nnz 244,637,991 (identical weighted objective).
+2026-12-14 10:04:16 | INFO     | ============================================================
+2026-12-14 10:04:16 | INFO     | [Step 9/12] Starting: fit_classifier
+2026-12-14 10:04:16 | INFO     | Attached live L-BFGS iteration logger (every 5 iterations, max_iter=400).
+2026-12-14 10:04:16 | INFO     | Computing L-BFGS loss/gradient on 8 thread(s) (same objective and solver).
+2026-12-14 10:04:16 | WARNING  | /Users/mpini/mercor/afterquery/customer-ticket-classification-native/venv/lib/python3.14/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+
+2026-12-14 10:04:30 | INFO     | [lbfgs] iter    1/400 | elapsed=   14.2s (14.17s/it, max_eta=5655.0s) | ||w||=0.2131 | delta_w=n/a
+2026-12-14 10:04:39 | INFO     | [lbfgs] iter    5/400 | elapsed=   23.2s (4.64s/it, max_eta=1833.3s) | ||w||=1.8984 | delta_w=1.7349
+2026-12-14 10:04:50 | INFO     | [lbfgs] iter   10/400 | elapsed=   34.4s (3.44s/it, max_eta=1343.5s) | ||w||=44.3046 | delta_w=42.4657
+2026-12-14 10:05:00 | INFO     | [lbfgs] iter   15/400 | elapsed=   44.5s (2.97s/it, max_eta=1142.7s) | ||w||=82.4734 | delta_w=38.4856
+2026-12-14 10:05:24 | INFO     | [lbfgs] iter   20/400 | elapsed=   67.8s (3.39s/it, max_eta=1288.0s) | ||w||=104.2475 | delta_w=44.3346
+2026-12-14 10:05:39 | INFO     | [lbfgs] iter   25/400 | elapsed=   83.0s (3.32s/it, max_eta=1245.2s) | ||w||=127.5811 | delta_w=23.4456
+2026-12-14 10:05:50 | INFO     | [lbfgs] iter   30/400 | elapsed=   94.6s (3.15s/it, max_eta=1166.7s) | ||w||=113.4198 | delta_w=32.8527
+2026-12-14 10:06:01 | INFO     | [lbfgs] iter   35/400 | elapsed=  105.6s (3.02s/it, max_eta=1100.8s) | ||w||=164.7173 | delta_w=53.2309
+2026-12-14 10:06:13 | INFO     | [lbfgs] iter   40/400 | elapsed=  116.7s (2.92s/it, max_eta=1050.5s) | ||w||=168.8302 | delta_w=23.1952
+2026-12-14 10:06:24 | INFO     | [lbfgs] iter   45/400 | elapsed=  128.3s (2.85s/it, max_eta=1012.3s) | ||w||=182.4768 | delta_w=25.4906
+2026-12-14 10:06:36 | INFO     | [lbfgs] iter   50/400 | elapsed=  140.2s (2.80s/it, max_eta=981.5s) | ||w||=210.8741 | delta_w=33.8587
+2026-12-14 10:06:51 | INFO     | [lbfgs] iter   55/400 | elapsed=  155.3s (2.82s/it, max_eta=974.3s) | ||w||=196.5595 | delta_w=18.3498
+2026-12-14 10:07:02 | INFO     | [lbfgs] iter   60/400 | elapsed=  166.4s (2.77s/it, max_eta=942.8s) | ||w||=199.1486 | delta_w=18.8659
+2026-12-14 10:07:16 | INFO     | [lbfgs] iter   65/400 | elapsed=  180.5s (2.78s/it, max_eta=930.2s) | ||w||=200.9030 | delta_w=11.7008
+2026-12-14 10:07:27 | INFO     | [lbfgs] iter   70/400 | elapsed=  190.9s (2.73s/it, max_eta=899.9s) | ||w||=241.2863 | delta_w=49.4682
+2026-12-14 10:07:40 | INFO     | [lbfgs] iter   75/400 | elapsed=  204.3s (2.72s/it, max_eta=885.5s) | ||w||=260.5839 | delta_w=25.5013
+2026-12-14 10:07:49 | INFO     | [lbfgs] iter   80/400 | elapsed=  213.1s (2.66s/it, max_eta=852.2s) | ||w||=275.2720 | delta_w=15.3736
+2026-12-14 10:07:59 | INFO     | [lbfgs] iter   85/400 | elapsed=  222.8s (2.62s/it, max_eta=825.8s) | ||w||=293.2184 | delta_w=20.0025
+2026-12-14 10:08:10 | INFO     | [lbfgs] iter   90/400 | elapsed=  233.7s (2.60s/it, max_eta=804.9s) | ||w||=291.6430 | delta_w=18.1384
+2026-12-14 10:08:20 | INFO     | [lbfgs] iter   95/400 | elapsed=  244.2s (2.57s/it, max_eta=783.9s) | ||w||=299.7104 | delta_w=10.7000
+2026-12-14 10:08:30 | INFO     | [lbfgs] iter  100/400 | elapsed=  254.3s (2.54s/it, max_eta=762.9s) | ||w||=322.6844 | delta_w=45.0776
+2026-12-14 10:08:41 | INFO     | [lbfgs] iter  105/400 | elapsed=  265.0s (2.52s/it, max_eta=744.6s) | ||w||=331.8701 | delta_w=10.5006
+2026-12-14 10:08:50 | INFO     | [lbfgs] iter  110/400 | elapsed=  273.9s (2.49s/it, max_eta=722.0s) | ||w||=347.7718 | delta_w=33.1091
+2026-12-14 10:08:59 | INFO     | [lbfgs] iter  115/400 | elapsed=  283.1s (2.46s/it, max_eta=701.6s) | ||w||=335.2941 | delta_w=14.1625
+2026-12-14 10:09:12 | INFO     | [lbfgs] iter  120/400 | elapsed=  296.3s (2.47s/it, max_eta=691.4s) | ||w||=345.3727 | delta_w=21.2633
+2026-12-14 10:09:27 | INFO     | [lbfgs] iter  125/400 | elapsed=  311.2s (2.49s/it, max_eta=684.6s) | ||w||=353.1650 | delta_w=14.4992
+2026-12-14 10:09:39 | INFO     | [lbfgs] iter  130/400 | elapsed=  322.7s (2.48s/it, max_eta=670.3s) | ||w||=366.8511 | delta_w=21.8640
+2026-12-14 10:09:50 | INFO     | [lbfgs] iter  135/400 | elapsed=  333.8s (2.47s/it, max_eta=655.3s) | ||w||=379.9228 | delta_w=15.5995
+2026-12-14 10:10:03 | INFO     | [lbfgs] iter  140/400 | elapsed=  347.2s (2.48s/it, max_eta=644.8s) | ||w||=392.8399 | delta_w=16.3772
+2026-12-14 10:10:20 | INFO     | [lbfgs] iter  145/400 | elapsed=  364.3s (2.51s/it, max_eta=640.6s) | ||w||=393.1111 | delta_w=8.7999
+2026-12-14 10:10:33 | INFO     | [lbfgs] iter  150/400 | elapsed=  377.2s (2.51s/it, max_eta=628.7s) | ||w||=424.4706 | delta_w=38.9555
+2026-12-14 10:10:46 | INFO     | [lbfgs] iter  155/400 | elapsed=  389.9s (2.52s/it, max_eta=616.2s) | ||w||=462.9586 | delta_w=46.4357
+2026-12-14 10:10:58 | INFO     | [lbfgs] iter  160/400 | elapsed=  402.6s (2.52s/it, max_eta=603.8s) | ||w||=483.6251 | delta_w=25.7185
+2026-12-14 10:11:11 | INFO     | [lbfgs] iter  165/400 | elapsed=  415.2s (2.52s/it, max_eta=591.3s) | ||w||=495.5154 | delta_w=15.6796
+2026-12-14 10:11:24 | INFO     | [lbfgs] iter  170/400 | elapsed=  428.0s (2.52s/it, max_eta=579.1s) | ||w||=490.4410 | delta_w=15.1924
+2026-12-14 10:11:38 | INFO     | [lbfgs] iter  175/400 | elapsed=  442.1s (2.53s/it, max_eta=568.4s) | ||w||=488.9903 | delta_w=11.1415
+2026-12-14 10:11:49 | INFO     | [lbfgs] iter  180/400 | elapsed=  452.8s (2.52s/it, max_eta=553.4s) | ||w||=524.8757 | delta_w=43.4656
+2026-12-14 10:11:59 | INFO     | [lbfgs] iter  185/400 | elapsed=  463.5s (2.51s/it, max_eta=538.6s) | ||w||=553.9616 | delta_w=34.3355
+2026-12-14 10:12:12 | INFO     | [lbfgs] iter  190/400 | elapsed=  476.5s (2.51s/it, max_eta=526.7s) | ||w||=565.4073 | delta_w=13.7323
+2026-12-14 10:12:29 | INFO     | [lbfgs] iter  195/400 | elapsed=  492.8s (2.53s/it, max_eta=518.1s) | ||w||=576.9283 | delta_w=22.2088
+2026-12-14 10:12:41 | INFO     | [lbfgs] iter  200/400 | elapsed=  505.1s (2.53s/it, max_eta=505.1s) | ||w||=560.6429 | delta_w=20.3160
+2026-12-14 10:12:55 | INFO     | [lbfgs] iter  205/400 | elapsed=  519.2s (2.53s/it, max_eta=493.9s) | ||w||=565.3179 | delta_w=8.2056
+2026-12-14 10:13:06 | INFO     | [lbfgs] iter  210/400 | elapsed=  529.8s (2.52s/it, max_eta=479.3s) | ||w||=588.9107 | delta_w=36.0142
+2026-12-14 10:13:19 | INFO     | [lbfgs] iter  215/400 | elapsed=  542.8s (2.52s/it, max_eta=467.1s) | ||w||=601.2929 | delta_w=17.0048
+2026-12-14 10:13:30 | INFO     | [lbfgs] iter  220/400 | elapsed=  554.4s (2.52s/it, max_eta=453.6s) | ||w||=612.8506 | delta_w=16.5092
+2026-12-14 10:13:40 | INFO     | [lbfgs] iter  225/400 | elapsed=  564.3s (2.51s/it, max_eta=438.9s) | ||w||=641.7809 | delta_w=43.0984
+2026-12-14 10:13:53 | INFO     | [lbfgs] iter  230/400 | elapsed=  576.8s (2.51s/it, max_eta=426.4s) | ||w||=637.1360 | delta_w=6.1406
+2026-12-14 10:14:07 | INFO     | [lbfgs] iter  235/400 | elapsed=  591.0s (2.52s/it, max_eta=415.0s) | ||w||=648.8279 | delta_w=22.7009
+2026-12-14 10:14:18 | INFO     | [lbfgs] iter  240/400 | elapsed=  601.8s (2.51s/it, max_eta=401.2s) | ||w||=653.8777 | delta_w=8.2812
+2026-12-14 10:14:34 | INFO     | [lbfgs] iter  245/400 | elapsed=  618.4s (2.52s/it, max_eta=391.3s) | ||w||=657.2745 | delta_w=12.6717
+2026-12-14 10:14:47 | INFO     | [lbfgs] iter  250/400 | elapsed=  630.7s (2.52s/it, max_eta=378.4s) | ||w||=669.3420 | delta_w=18.5327
+2026-12-14 10:15:02 | INFO     | [lbfgs] iter  255/400 | elapsed=  645.7s (2.53s/it, max_eta=367.2s) | ||w||=680.1895 | delta_w=18.8349
+2026-12-14 10:15:14 | INFO     | [lbfgs] iter  260/400 | elapsed=  658.3s (2.53s/it, max_eta=354.5s) | ||w||=678.6048 | delta_w=6.3381
+2026-12-14 10:15:27 | INFO     | [lbfgs] iter  265/400 | elapsed=  671.1s (2.53s/it, max_eta=341.9s) | ||w||=697.2597 | delta_w=30.9497
+2026-12-14 10:15:37 | INFO     | [lbfgs] iter  270/400 | elapsed=  681.4s (2.52s/it, max_eta=328.1s) | ||w||=705.9514 | delta_w=16.5023
+2026-12-14 10:15:48 | INFO     | [lbfgs] iter  275/400 | elapsed=  692.5s (2.52s/it, max_eta=314.8s) | ||w||=709.7198 | delta_w=6.0402
+2026-12-14 10:16:00 | INFO     | [lbfgs] iter  280/400 | elapsed=  703.8s (2.51s/it, max_eta=301.6s) | ||w||=723.1946 | delta_w=22.8924
+2026-12-14 10:16:14 | INFO     | [lbfgs] iter  285/400 | elapsed=  718.2s (2.52s/it, max_eta=289.8s) | ||w||=723.9081 | delta_w=2.7761
+2026-12-14 10:16:26 | INFO     | [lbfgs] iter  290/400 | elapsed=  729.8s (2.52s/it, max_eta=276.8s) | ||w||=725.6705 | delta_w=3.3414
+2026-12-14 10:16:34 | INFO     | [lbfgs] iter  295/400 | elapsed=  738.3s (2.50s/it, max_eta=262.8s) | ||w||=738.4704 | delta_w=22.4161
+2026-12-14 10:16:43 | INFO     | [lbfgs] iter  300/400 | elapsed=  747.3s (2.49s/it, max_eta=249.1s) | ||w||=750.6718 | delta_w=19.7334
+2026-12-14 10:16:54 | INFO     | [lbfgs] iter  305/400 | elapsed=  757.9s (2.48s/it, max_eta=236.1s) | ||w||=752.1288 | delta_w=2.7298
+2026-12-14 10:17:06 | INFO     | [lbfgs] iter  310/400 | elapsed=  770.1s (2.48s/it, max_eta=223.6s) | ||w||=751.6385 | delta_w=6.7586
+2026-12-14 10:17:19 | INFO     | [lbfgs] iter  315/400 | elapsed=  783.1s (2.49s/it, max_eta=211.3s) | ||w||=764.1266 | delta_w=20.6803
+2026-12-14 10:17:28 | INFO     | [lbfgs] iter  320/400 | elapsed=  792.2s (2.48s/it, max_eta=198.1s) | ||w||=764.3224 | delta_w=4.3871
+2026-12-14 10:17:40 | INFO     | [lbfgs] iter  325/400 | elapsed=  804.6s (2.48s/it, max_eta=185.7s) | ||w||=765.0927 | delta_w=3.6863
+2026-12-14 10:17:49 | INFO     | [lbfgs] iter  330/400 | elapsed=  813.4s (2.46s/it, max_eta=172.5s) | ||w||=766.7660 | delta_w=4.7747
+2026-12-14 10:17:59 | INFO     | [lbfgs] iter  335/400 | elapsed=  823.4s (2.46s/it, max_eta=159.8s) | ||w||=769.5154 | delta_w=5.4265
+2026-12-14 10:18:08 | INFO     | [lbfgs] iter  340/400 | elapsed=  832.1s (2.45s/it, max_eta=146.8s) | ||w||=779.8813 | delta_w=21.2730
+2026-12-14 10:18:17 | INFO     | [lbfgs] iter  345/400 | elapsed=  841.1s (2.44s/it, max_eta=134.1s) | ||w||=784.0298 | delta_w=9.4226
+2026-12-14 10:18:27 | INFO     | [lbfgs] iter  350/400 | elapsed=  851.5s (2.43s/it, max_eta=121.6s) | ||w||=785.9127 | delta_w=5.6051
+2026-12-14 10:18:38 | INFO     | [lbfgs] iter  355/400 | elapsed=  861.8s (2.43s/it, max_eta=109.2s) | ||w||=789.7947 | delta_w=9.7048
+2026-12-14 10:18:47 | INFO     | [lbfgs] iter  360/400 | elapsed=  871.0s (2.42s/it, max_eta=96.8s) | ||w||=795.3260 | delta_w=13.5037
+2026-12-14 10:18:57 | INFO     | [lbfgs] iter  365/400 | elapsed=  881.0s (2.41s/it, max_eta=84.5s) | ||w||=797.2425 | delta_w=5.9132
+2026-12-14 10:19:09 | INFO     | [lbfgs] iter  370/400 | elapsed=  892.9s (2.41s/it, max_eta=72.4s) | ||w||=796.9210 | delta_w=2.5080
+2026-12-14 10:19:18 | INFO     | [lbfgs] iter  375/400 | elapsed=  902.3s (2.41s/it, max_eta=60.2s) | ||w||=801.9787 | delta_w=14.5703
+2026-12-14 10:19:30 | INFO     | [lbfgs] iter  380/400 | elapsed=  913.9s (2.40s/it, max_eta=48.1s) | ||w||=803.7424 | delta_w=6.9155
+2026-12-14 10:19:45 | INFO     | [lbfgs] iter  385/400 | elapsed=  929.6s (2.41s/it, max_eta=36.2s) | ||w||=800.7851 | delta_w=6.6737
+2026-12-14 10:20:01 | INFO     | [lbfgs] iter  390/400 | elapsed=  945.3s (2.42s/it, max_eta=24.2s) | ||w||=802.2446 | delta_w=7.1667
+2026-12-14 10:20:15 | INFO     | [lbfgs] iter  395/400 | elapsed=  959.4s (2.43s/it, max_eta=12.1s) | ||w||=806.9616 | delta_w=14.9051
+2026-12-14 10:20:29 | INFO     | [lbfgs] iter  400/400 | elapsed=  972.9s (2.43s/it, max_eta=0.0s) | ||w||=804.5008 | delta_w=5.0629
+2026-12-14 10:20:29 | WARNING  | /Users/mpini/mercor/afterquery/customer-ticket-classification-native/venv/lib/python3.14/site-packages/sklearn/linear_model/_logistic.py:685: ConvergenceWarning: lbfgs failed to converge after 400 iteration(s) (status=1):
+STOP: TOTAL NO. OF ITERATIONS REACHED LIMIT
+
+Increase the number of iterations to improve the convergence (max_iter=400).
+You might also want to scale the data as shown in:
+    https://scikit-learn.org/stable/modules/preprocessing.html
+Please also refer to the documentation for alternative solver options:
+    https://scikit-learn.org/stable/modules/linear_model.html#logistic-regression
+  n_iter_i = _check_optimize_result(
+
+2026-12-14 10:20:29 | INFO     | Solver finished after [400] iterations.
+2026-12-14 10:20:29 | INFO     | Total training time: 21.74 minutes
+2026-12-14 10:20:29 | INFO     | [Step 9/12] Completed: fit_classifier (973.43s | peak RSS: 3576.1 MB)
+2026-12-14 10:20:29 | INFO     | ============================================================
+2026-12-14 10:20:29 | INFO     | [Step 10/12] Starting: evaluate_validation
+2026-12-14 10:22:11 | INFO     | ============================================================
+2026-12-14 10:22:11 | INFO     | VALIDATION RESULTS
+2026-12-14 10:22:11 | INFO     | ============================================================
+2026-12-14 10:22:11 | INFO     | Accuracy:             0.8977
+2026-12-14 10:22:11 | INFO     | Macro F1:             0.6991
+2026-12-14 10:22:11 | INFO     | Weighted F1:          0.8986
+2026-12-14 10:22:11 | INFO     | Training log loss:    0.2121
+2026-12-14 10:22:11 | INFO     | Validation log loss:  0.3534
+2026-12-14 10:22:11 | INFO     | Validation pred time: 61.13 seconds
+2026-12-14 10:22:11 | INFO     | Classification Report:
+                                   precision    recall  f1-score   support
+
+                    Card Products       0.71      0.74      0.72     20751
+                 Consumer Lending       0.52      0.58      0.55      3438
+                 Credit Reporting       0.96      0.94      0.95    388897
+                  Debt Collection       0.63      0.71      0.67     39157
+           Debt/Credit Management       0.58      0.10      0.17      1392
+                 Deposit Accounts       0.79      0.83      0.81     27028
+Money Transfer & Virtual Currency       0.92      0.88      0.90     37621
+                         Mortgage       0.84      0.89      0.86      6815
+                     Student Loan       0.73      0.68      0.70      6892
+                     Vehicle Loan       0.63      0.68      0.66      5416
+
+                         accuracy                           0.90    537407
+                        macro avg       0.73      0.70      0.70    537407
+                     weighted avg       0.90      0.90      0.90    537407
+
+2026-12-14 10:22:11 | INFO     | [Step 10/12] Completed: evaluate_validation (102.12s | peak RSS: 3576.1 MB)
+2026-12-14 10:22:11 | INFO     | ============================================================
+2026-12-14 10:22:11 | INFO     | [Step 11/12] Starting: save_artifacts
+2026-12-14 10:22:16 | INFO     | Saved model to /Users/mpini/mercor/afterquery/customer-ticket-classification-native/environment/inputs/runs/run-12/tfidf_logistic_regression.joblib and validation artifacts to /Users/mpini/mercor/afterquery/customer-ticket-classification-native/environment/inputs/runs/run-12
+2026-12-14 10:22:16 | INFO     | [Step 11/12] Completed: save_artifacts (4.70s | peak RSS: 3576.1 MB)
+2026-12-14 10:22:16 | INFO     | ============================================================
+2026-12-14 10:22:16 | INFO     | [Step 12/12] Starting: evaluate_testing
+2026-12-14 10:22:19 | INFO     | Evaluating held-out testing split (502,168 records)...
+2026-12-14 10:23:32 | INFO     | ============================================================
+2026-12-14 10:23:32 | INFO     | HELD-OUT TESTING RESULTS
+2026-12-14 10:23:32 | INFO     | ============================================================
+2026-12-14 10:23:32 | INFO     | Test Accuracy:       0.8476
+2026-12-14 10:23:32 | INFO     | Test Macro F1:       0.7046
+2026-12-14 10:23:32 | INFO     | Test Weighted F1:    0.8427
+2026-12-14 10:23:32 | INFO     | Test Log Loss:       0.5072
+2026-12-14 10:23:32 | INFO     | Test Inference time: 61.30 seconds
+2026-12-14 10:23:32 | INFO     | Test Classification Report:
+                                   precision    recall  f1-score   support
+
+                    Card Products       0.79      0.73      0.76     44678
+                 Consumer Lending       0.65      0.56      0.60      8682
+                 Credit Reporting       0.89      0.95      0.92    270478
+                  Debt Collection       0.81      0.70      0.75     77397
+           Debt/Credit Management       0.73      0.04      0.08      2341
+                 Deposit Accounts       0.78      0.79      0.78     42986
+Money Transfer & Virtual Currency       0.71      0.67      0.69     20591
+                         Mortgage       0.90      0.90      0.90     14984
+                     Student Loan       0.84      0.77      0.81      7911
+                     Vehicle Loan       0.80      0.71      0.76     12120
+
+                         accuracy                           0.85    502168
+                        macro avg       0.79      0.68      0.70    502168
+                     weighted avg       0.84      0.85      0.84    502168
+
+2026-12-14 10:23:32 | INFO     | [Step 12/12] Completed: evaluate_testing (76.39s | peak RSS: 3576.1 MB)
+2026-12-14 10:23:32 | INFO     | Experiment 'run-12' finished successfully in 1579.06s.

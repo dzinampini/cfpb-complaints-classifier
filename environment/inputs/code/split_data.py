@@ -21,6 +21,7 @@ memory overhead.
 
 import argparse
 import hashlib
+import json
 import time
 from pathlib import Path
 
@@ -40,6 +41,57 @@ ALLOWED_RESOLUTION = "Consistent label"
 DEFAULT_TRAIN_END = "2024-12-31"
 DEFAULT_VAL_END = "2025-06-30"
 DEFAULT_CHUNKSIZE = 100_000
+MANIFEST_FILENAME = ".split_manifest.json"
+OUTPUT_FILENAMES = ("training.csv", "validation.csv", "testing.csv")
+
+
+def _file_fingerprint(path: Path) -> dict[str, int]:
+    stat = path.stat()
+    return {"size": stat.st_size, "mtime_ns": stat.st_mtime_ns}
+
+
+def _split_inputs_fingerprint(raw_file: Path, train_end_str: str, val_end_str: str) -> dict:
+    """Everything the split output depends on: raw CSV, cutoffs, and this script's code."""
+    return {
+        "raw_file": str(Path(raw_file).resolve()),
+        "raw": _file_fingerprint(raw_file),
+        "train_end": train_end_str,
+        "val_end": val_end_str,
+        "split_code_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+    }
+
+
+def split_is_up_to_date(
+    raw_file: Path = RAW_FILE,
+    output_dir: Path = PROCESSED_DIR,
+    train_end_str: str = DEFAULT_TRAIN_END,
+    val_end_str: str = DEFAULT_VAL_END,
+) -> bool:
+    """True if the processed CSVs were produced by this exact split of this exact raw file.
+
+    The split is deterministic, so regenerating unchanged inputs only rewrites ~3.6 GB of
+    identical CSVs. The manifest records the raw file fingerprint, cutoffs, split code hash
+    and the fingerprints of the written outputs (so edited/deleted outputs are detected).
+    """
+    manifest_path = Path(output_dir) / MANIFEST_FILENAME
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        if manifest.get("inputs") != _split_inputs_fingerprint(raw_file, train_end_str, val_end_str):
+            return False
+        return all(
+            manifest["outputs"].get(name) == _file_fingerprint(Path(output_dir) / name)
+            for name in OUTPUT_FILENAMES
+        )
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+
+
+def _write_split_manifest(raw_file: Path, output_dir: Path, train_end_str: str, val_end_str: str) -> None:
+    manifest = {
+        "inputs": _split_inputs_fingerprint(raw_file, train_end_str, val_end_str),
+        "outputs": {name: _file_fingerprint(Path(output_dir) / name) for name in OUTPUT_FILENAMES},
+    }
+    (Path(output_dir) / MANIFEST_FILENAME).write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
 
 
 def hash_narratives(series: pd.Series) -> list[bytes]:
@@ -139,6 +191,9 @@ def split_dataset(
     test_unique_hashes: set[bytes] = set()
 
     wrote_header = {"train": False, "val": False, "test": False}
+    manifest_path = output_dir / MANIFEST_FILENAME
+    if manifest_path.exists():
+        manifest_path.unlink()
     for out_path in (train_file, val_file, test_file):
         if out_path.exists():
             out_path.unlink()
@@ -211,6 +266,8 @@ def split_dataset(
                 )
                 wrote_header["test"] = True
                 counts["test_kept"] += len(test_chunk)
+
+    _write_split_manifest(raw_file, output_dir, train_end_str, val_end_str)
 
     elapsed = time.time() - start_time
     total_kept = counts["train_kept"] + counts["val_kept"] + counts["test_kept"]

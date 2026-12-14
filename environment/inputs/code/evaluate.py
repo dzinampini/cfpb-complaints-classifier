@@ -87,14 +87,19 @@ def evaluate_model_on_split(
     X_texts: pd.Series,
     y_true: pd.Series,
     X_transformed: spmatrix | None = None,
+    n_jobs: int | None = None,
 ) -> dict[str, Any]:
-    """Transform (once, if not already cached), predict, and compute all metrics on a split."""
+    """Transform (once, if not already cached), predict, and compute all metrics on a split.
+
+    The TF-IDF transform runs in ``n_jobs`` parallel processes (default: all cores);
+    output is identical to a serial transform.
+    """
     feature_pipeline = model[:-1]
     classifier = model[-1]
 
     start_time = time.time()
     if X_transformed is None:
-        X_transformed = tfidf.transform_features(feature_pipeline, X_texts)
+        X_transformed = tfidf.transform_features(feature_pipeline, X_texts, n_jobs=n_jobs)
     y_pred = classifier.predict(X_transformed)
     inference_time = time.time() - start_time
 

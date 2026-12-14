@@ -17,7 +17,8 @@ customer-ticket-classification-native/
         ├── code/
         │   ├── split_data.py         # Chronological + leak-free dataset splitter
         │   ├── load_data.py          # Data loading, temporal/retired-class filters, sample weights
-        │   ├── tfidf.py              # Redaction-free float32 TF-IDF feature extraction
+        │   ├── tfidf.py              # Redaction-free float32 TF-IDF feature extraction (+ parallel transform)
+        │   ├── parallel_loss.py      # Multi-threaded L-BFGS loss/gradient (fit-time only, same objective)
         │   ├── trainer.py            # Production training script (copied from train-v6.py)
         │   ├── evaluate.py           # Validation & held-out testing evaluation + plots/JSON
         │   ├── experiment.py         # End-to-end pipeline orchestrator
@@ -262,3 +263,17 @@ Validation metrics across key runs (`validation.csv`, `537,407` records):
 | `run-6` | `train-v4.py` | Gap-aware recency + tempered class weights (`alpha=0.35`); retired class penalized 11-class macro avg *(10-class macro F1 = 0.7168)* | 0.9029 | 0.6516 | 0.9034 | 0.3376 | 46.0 min |
 | `run-7` | `train-v5.py` | Filtered pre-2018 & retired `Other Financial Services` (`half_life=1.5y`, `alpha=0.45`) | 0.8998 | **0.7151** | 0.9014 | 0.3304 | 26.0 min |
 | `run-8` / `run-10` | `train-v6.py` | Cleaned `XXXX` redactions + `min_df=3`, `max_iter=400`, `C=3.0` *(note: `C=3.0` at 400 iters began overfitting: train loss `0.214` vs val loss `0.357`; lowering `C` to `1.0` is recommended)* | 0.8975 | 0.7000 | 0.8986 | 0.3569 | 47.8 min |
+| `run-12` | `experiment.py` | Same config as `run-11`; speed-only changes (threaded L-BFGS gradient + exact duplicate-row merging, see below). `run-11` took 57.1 min | 0.8977 | 0.6991 | 0.8986 | 0.3534 | **21.7 min** |
+
+### Training Speed (`run-11` → `run-12`, same config, Apple M1 8-core / 8 GB)
+
+| Stage | `run-11` | `run-12` | Change |
+|---|---:|---:|---|
+| L-BFGS fit (400 iterations) | 53.3 min (8.0 s/it) | 16.2 min (2.4 s/it) | `parallel_loss.py`: sparse `X @ W.T` and `G.T @ X` split over row blocks on a thread pool (scipy releases the GIL). Same objective, solver and options. |
+| Rows per L-BFGS pass | 1,403,134 | 1,133,168 | 269,966 exact duplicate (narrative, label) rows merged into one row with summed sample weight. Identical weighted objective; TF-IDF is still fitted on all rows. |
+| Validation / test TF-IDF transform | 75 s / 74 s | 61 s / 61 s | Chunked parallel `transform` (row-independent, identical output). |
+| `--split-data` | 80 s every run | skipped when up to date | `.split_manifest.json` fingerprints the raw CSV, cutoffs and split code; `--force-split` always regenerates. |
+| **End-to-end** (`--split-data --eval-test`) | **62.2 min** | **26.3 min** | Test metrics: Acc 0.8478 → 0.8476, Macro F1 0.7042 → 0.7046. |
+
+The run was not converged at 400 iterations, so rounding-level differences in the gradient move the final metrics by about ±0.001. The threaded gradient is also *more* accurate than sklearn's serial float32 accumulation: its max relative error against a float64 reference is 1.9e-6, versus 7.8e-5 for the serial version. Use `--n-threads N` (or `N_THREADS` / `N_JOBS`) to limit cores and `--no-dedup` to disable row merging. The saved model is still a plain scikit-learn `Pipeline`.
+

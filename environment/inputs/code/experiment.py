@@ -16,6 +16,7 @@ from sklearn.pipeline import Pipeline
 
 import evaluate
 import load_data
+import parallel_loss
 import split_data
 import tfidf
 import trainer
@@ -72,6 +73,9 @@ def run_experiment(
     log_every_iters: int = trainer.DEFAULT_LOG_EVERY_ITERS,
     run_split_data: bool = False,
     eval_test: bool = False,
+    n_threads: int | None = None,
+    force_split: bool = False,
+    dedup_training_rows: bool = True,
 ) -> dict[str, Any]:
     """Orchestrate data prep, feature extraction, training, validation, and optional test evaluation."""
     config_path = run_dir / trainer.CONFIG_FILENAME
@@ -132,10 +136,20 @@ def run_experiment(
         # Optional Step: Split raw dataset into chronological processed CSVs
         if run_split_data:
             with trace.step("split_data", next_step(), total=total_steps) as details:
-                logger.info("Running chronological dataset split from %s -> %s", raw_file, data_dir)
-                split_data.split_dataset(raw_file=raw_file, output_dir=data_dir)
                 details["raw_file"] = str(raw_file)
                 details["output_dir"] = str(data_dir)
+                if not force_split and split_data.split_is_up_to_date(raw_file=raw_file, output_dir=data_dir):
+                    details["skipped_up_to_date"] = True
+                    logger.info(
+                        "Processed splits in %s are already up to date with %s (same raw file, "
+                        "cutoffs and split code); skipping re-split. Use --force-split to regenerate.",
+                        data_dir,
+                        raw_file,
+                    )
+                else:
+                    details["skipped_up_to_date"] = False
+                    logger.info("Running chronological dataset split from %s -> %s", raw_file, data_dir)
+                    split_data.split_dataset(raw_file=raw_file, output_dir=data_dir)
 
         # Load & parse config
         with trace.step("load_config", next_step(), total=total_steps) as details:
@@ -200,6 +214,11 @@ def run_experiment(
             )
             details.update(sw_stats)
 
+        # Group exact duplicate (narrative, label) rows now, while texts are cheap to hash.
+        train_inverse = (
+            load_data.duplicate_row_groups(X_train, y_train) if dedup_training_rows else None
+        )
+
         # Fit & transform TF-IDF features (single pass on X_train)
         training_start_time = time.time()
         with trace.step("fit_transform_features", next_step(), total=total_steps) as details:
@@ -214,6 +233,27 @@ def run_experiment(
                 X_train_transformed.dtype,
                 f", nnz: {X_train_transformed.nnz:,}" if hasattr(X_train_transformed, "nnz") else "",
             )
+
+        # Collapse exact duplicate (narrative, label) rows into single weighted rows.
+        # Same objective & gradient (weights are summed), ~19% fewer rows per L-BFGS pass.
+        n_train_rows = X_train_transformed.shape[0]
+        fit_y, fit_weights = y_train, sample_weights
+        if train_inverse is not None:
+            X_train_transformed, fit_y, fit_weights, dedup_stats = load_data.aggregate_duplicate_rows(
+                X_train_transformed, train_inverse, y_train, sample_weights
+            )
+            logger.info(
+                "Merged %s exact duplicate (narrative, label) training rows into weighted rows: "
+                "%s -> %s rows, nnz %s (identical weighted objective).",
+                f"{dedup_stats['duplicate_rows_merged']:,}",
+                f"{dedup_stats['rows_before_dedup']:,}",
+                f"{dedup_stats['rows_after_dedup']:,}",
+                f"{dedup_stats['nnz_after_dedup']:,}",
+            )
+            trace.emit("dedup_training_rows", **dedup_stats)
+            summary["dedup"] = dedup_stats
+        # Raw training texts are no longer needed; free them before the memory-heavy solver.
+        del train_df, X_train
 
         # Train classifier with live L-BFGS iteration progress tracking
         with trace.step("fit_classifier", next_step(), total=total_steps) as details:
@@ -241,11 +281,18 @@ def run_experiment(
                 )
 
             try:
-                with trainer.capture_solver_output(logger):
-                    if sample_weights is not None:
-                        classifier.fit(X_train_transformed, y_train, sample_weight=sample_weights)
+                with trainer.capture_solver_output(logger), parallel_loss.threaded_loss_gradient(
+                    n_threads
+                ) as grad_threads:
+                    logger.info(
+                        "Computing L-BFGS loss/gradient on %d thread(s) (same objective and solver).",
+                        grad_threads,
+                    )
+                    details["gradient_threads"] = grad_threads
+                    if fit_weights is not None:
+                        classifier.fit(X_train_transformed, fit_y, sample_weight=fit_weights)
                     else:
-                        classifier.fit(X_train_transformed, y_train)
+                        classifier.fit(X_train_transformed, fit_y)
             finally:
                 if callback_attached:
                     classifier.set_callbacks()
@@ -265,8 +312,13 @@ def run_experiment(
                 model=model,
                 X_texts=X_val,
                 y_true=y_val,
+                n_jobs=n_threads,
             )
             train_probabilities = classifier.predict_proba(X_train_transformed)
+            if train_inverse is not None:
+                # expand back to one row per original training record (unweighted log loss)
+                train_probabilities = train_probabilities[train_inverse]
+            assert train_probabilities.shape[0] == n_train_rows
             train_loss = float(log_loss(y_train, train_probabilities, labels=model.classes_))
 
             logger.info("=" * 60)
@@ -350,6 +402,7 @@ def run_experiment(
                     model=model,
                     X_texts=X_test,
                     y_true=y_test,
+                    n_jobs=n_threads,
                 )
 
                 test_cm_path = evaluate.save_confusion_matrix_plot(
@@ -462,6 +515,16 @@ def parse_args() -> argparse.Namespace:
         help="Regenerate chronological processed splits from --raw-file before training.",
     )
     parser.add_argument(
+        "--no-dedup",
+        action="store_true",
+        help="Do not merge exact duplicate (narrative, label) training rows before fitting.",
+    )
+    parser.add_argument(
+        "--force-split",
+        action="store_true",
+        help="With --split-data, regenerate the splits even if they are already up to date.",
+    )
+    parser.add_argument(
         "--eval-test",
         action="store_true",
         help="Run final held-out evaluation on testing.csv after training and validation.",
@@ -477,6 +540,13 @@ def parse_args() -> argparse.Namespace:
         type=Path,
         default=DEFAULT_TRACE_DIR,
         help=f"Directory for JSONL execution traces (default: {DEFAULT_TRACE_DIR})",
+    )
+    parser.add_argument(
+        "--n-threads",
+        type=int,
+        default=None,
+        help="Threads for the L-BFGS loss/gradient and worker processes for TF-IDF transforms "
+        "(default: all CPU cores).",
     )
     parser.add_argument(
         "--log-every",
@@ -504,4 +574,7 @@ if __name__ == "__main__":
         log_every_iters=args.log_every,
         run_split_data=args.split_data,
         eval_test=args.eval_test,
+        n_threads=args.n_threads,
+        force_split=args.force_split,
+        dedup_training_rows=not args.no_dedup,
     )

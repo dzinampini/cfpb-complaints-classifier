@@ -1,10 +1,13 @@
 """TF-IDF text-to-numerical feature extraction module.
 """
 
+import os
 from typing import Any
 
 import numpy as np
 import pandas as pd
+import scipy.sparse as sp
+from joblib import Parallel, delayed
 from scipy.sparse import spmatrix
 from sklearn.feature_extraction.text import TfidfVectorizer
 
@@ -20,6 +23,19 @@ FLOAT_PARAM_NAMES = {"max_df"}
 REDACTION_FREE_TOKEN_PATTERN = r"(?u)\b(?![xX]{2,}\b)\w\w+\b"
 DEFAULT_CLEAN_REDACTIONS = True
 DEFAULT_TFIDF_MIN_DF = 3
+
+# Parallel transform settings: below this many documents process start-up costs more
+# than it saves; several chunks per worker lets fast cores pick up extra work.
+PARALLEL_TRANSFORM_MIN_DOCS = 20_000
+PARALLEL_CHUNKS_PER_JOB = 2
+
+
+def default_n_jobs() -> int:
+    """Worker processes for TF-IDF transforms (override with the N_JOBS env variable)."""
+    env = os.environ.get("N_JOBS")
+    if env:
+        return max(1, int(env))
+    return max(1, os.cpu_count() or 1)
 
 
 def normalize_tfidf_params(params: dict[str, Any]) -> dict[str, Any]:
@@ -83,6 +99,25 @@ def fit_transform_features(
 def transform_features(
     vectorizer: TfidfVectorizer,
     texts: pd.Series | list[str],
+    n_jobs: int | None = None,
 ) -> spmatrix:
-    """Transform validation/test/inference texts using a fitted TF-IDF vectorizer."""
-    return vectorizer.transform(texts)
+    """Transform validation/test/inference texts using a fitted TF-IDF vectorizer.
+
+    Tokenization is pure Python (GIL-bound), so large inputs are split into contiguous
+    chunks transformed in parallel worker processes and stacked back in order. Every
+    document is transformed independently (fixed vocabulary + idf, per-row L2 norm), so
+    the stacked matrix is identical to a single ``vectorizer.transform(texts)`` call.
+    """
+    n_jobs = default_n_jobs() if n_jobs is None else max(1, int(n_jobs))
+    n_docs = len(texts)
+    if n_jobs <= 1 or n_docs < PARALLEL_TRANSFORM_MIN_DOCS:
+        return vectorizer.transform(texts)
+
+    if isinstance(texts, pd.Series):
+        texts = texts.tolist()
+    n_chunks = min(n_docs, n_jobs * PARALLEL_CHUNKS_PER_JOB)
+    bounds = np.linspace(0, n_docs, n_chunks + 1).astype(int)
+    parts = Parallel(n_jobs=n_jobs, backend="loky")(
+        delayed(vectorizer.transform)(texts[a:b]) for a, b in zip(bounds[:-1], bounds[1:])
+    )
+    return sp.vstack(parts, format="csr")

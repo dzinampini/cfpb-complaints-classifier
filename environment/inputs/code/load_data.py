@@ -376,6 +376,75 @@ def compute_sample_weights(
     return weights, stats
 
 
+def duplicate_row_groups(texts: pd.Series, y: pd.Series) -> np.ndarray:
+    """Group id per row for exact duplicate (narrative, label) pairs.
+
+    Ids are assigned in order of first appearance, so the first row of every group is in
+    ascending row order. Cheap to compute while the raw texts are still in memory (before
+    the memory-heavy TF-IDF / solver steps).
+    """
+    text_codes = pd.factorize(texts, sort=False)[0].astype(np.int64)
+    label_codes = pd.factorize(y, sort=False)[0].astype(np.int64)
+    n_labels = int(label_codes.max()) + 1 if len(label_codes) else 1
+    inverse = pd.factorize(text_codes * n_labels + label_codes, sort=False)[0]
+    return inverse.astype(np.int64)
+
+
+def aggregate_duplicate_rows(
+    X,
+    inverse: np.ndarray,
+    y: pd.Series,
+    sample_weight: np.ndarray | None,
+) -> tuple[Any, pd.Series, np.ndarray, dict[str, Any]]:
+    """Collapse exact duplicate (narrative, label) training rows into one weighted row.
+
+    Identical narratives produce identical TF-IDF rows, so for a sample-weighted loss
+    ``sum_i w_i * L(x_i, y_i)`` merging k identical (x, y) rows into one row with weight
+    ``w_1 + ... + w_k`` leaves the objective, its gradient, ``sum(sample_weight)`` (which
+    scales the L2 penalty) and therefore the fitted model mathematically unchanged, while
+    every L-BFGS iteration touches fewer rows. TF-IDF is fitted *before* this step on all
+    rows, so vocabulary and idf are unaffected.
+
+    ``inverse`` comes from :func:`duplicate_row_groups` and maps every original row to
+    its unique row (use it to expand per-row outputs back). The CSR rows are compacted one
+    array at a time to keep peak memory low; ``X`` must not be used by the caller
+    afterwards.
+
+    Returns (X_unique, y_unique, weight_unique, stats).
+    """
+    import scipy.sparse as sp
+
+    n_rows = X.shape[0]
+    n_unique = int(inverse.max()) + 1
+    first_idx = np.full(n_unique, n_rows, dtype=np.int64)
+    np.minimum.at(first_idx, inverse, np.arange(n_rows, dtype=np.int64))
+
+    base_weight = np.ones(n_rows) if sample_weight is None else np.asarray(sample_weight, dtype=np.float64)
+    weight_unique = np.bincount(inverse, weights=base_weight, minlength=n_unique)
+
+    keep_rows = np.zeros(n_rows, dtype=bool)
+    keep_rows[first_idx] = True
+    row_nnz = np.diff(X.indptr)
+    keep_nnz = np.repeat(keep_rows, row_nnz)
+    new_indptr = np.zeros(n_unique + 1, dtype=X.indptr.dtype)
+    np.cumsum(row_nnz[first_idx], out=new_indptr[1:])
+    data = X.data[keep_nnz]
+    X.data = data  # release the original values before copying indices
+    indices = X.indices[keep_nnz]
+    X.indices = indices
+    del keep_nnz
+
+    X_unique = sp.csr_matrix((data, indices, new_indptr), shape=(n_unique, X.shape[1]), copy=False)
+    y_unique = y.iloc[first_idx].reset_index(drop=True)
+    stats = {
+        "rows_before_dedup": int(n_rows),
+        "rows_after_dedup": int(n_unique),
+        "duplicate_rows_merged": int(n_rows - n_unique),
+        "nnz_after_dedup": int(X_unique.nnz),
+    }
+    return X_unique, y_unique, weight_unique, stats
+
+
 def inspect_splits(data_dir: Path = DEFAULT_DATA_DIR) -> None:
     """Print row counts, date ranges, and class counts across training, validation, and testing splits."""
     for split in ("training", "validation", "testing"):
