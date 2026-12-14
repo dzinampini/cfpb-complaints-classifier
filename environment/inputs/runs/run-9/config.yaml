@@ -1,0 +1,69 @@
+model:
+  type: Pipeline
+  steps:
+    - name: features
+      type: FeatureUnion
+      transformers:
+        - name: word_tfidf
+          type: TfidfVectorizer
+          weight: 1.0
+          parameters:
+            analyzer: word
+            lowercase: true
+            strip_accents: unicode
+            ngram_range: [1, 3]
+            min_df: 5
+            max_df: 0.95
+            max_features: 200000
+            sublinear_tf: true
+            dtype: float32
+            clean_redactions: true
+        - name: char_tfidf
+          type: TfidfVectorizer
+          weight: 0.5
+          parameters:
+            analyzer: char_wb
+            lowercase: true
+            strip_accents: unicode
+            ngram_range: [3, 5]
+            min_df: 10
+            max_df: 0.95
+            max_features: 100000
+            sublinear_tf: true
+            dtype: float32
+    - name: classifier
+      type: LogisticRegression
+      parameters:
+        class_weight: null
+        solver: lbfgs
+        max_iter: 300
+        C: 1.0
+        random_state: 42
+        verbose: 1
+        tol: 0.0001
+
+training_filter:
+  min_train_date: "2018-01-01"
+  drop_retired_classes: true
+  active_within_years: 5
+
+sample_weighting:
+  recency:
+    enabled: true
+    half_life_years: 1.5
+    min_weight: 0.15
+    gap_aware: true
+    max_gap_days: 31
+  tempered_class_weight:
+    enabled: true
+    alpha: 0.35
+    max_weight: 10.0
+
+post_hoc_tuning:
+  enabled: true
+  cv_folds: 5
+  n_rounds: 4
+  min_multiplier: 0.25
+  max_multiplier: 8.0
+  grid_size: 33
+  random_state: 42

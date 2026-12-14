@@ -1,0 +1,76 @@
+2026-12-13 14:27:44 | INFO     | Starting training run 'run-9' (trace_id=run-9_20261213_122744)
+2026-12-13 14:27:44 | INFO     | Run directory:   /Users/mpini/mercor/afterquery/customer-ticket-classification-native/environment/inputs/runs/run-9
+2026-12-13 14:27:44 | INFO     | Config file:     /Users/mpini/mercor/afterquery/customer-ticket-classification-native/environment/inputs/runs/run-9/config.yaml
+2026-12-13 14:27:44 | INFO     | Data directory:  /Users/mpini/mercor/afterquery/customer-ticket-classification-native/environment/inputs/data/processed
+2026-12-13 14:27:44 | INFO     | Training log:    /Users/mpini/mercor/afterquery/customer-ticket-classification-native/environment/inputs/runs/run-9/training.log
+2026-12-13 14:27:44 | INFO     | Execution trace: /Users/mpini/mercor/afterquery/customer-ticket-classification-native/environment/inputs/logs/traces/run-9_20261213_122744.jsonl
+2026-12-13 14:27:44 | INFO     | ============================================================
+2026-12-13 14:27:44 | INFO     | [Step 1/10] Starting: load_config
+2026-12-13 14:27:44 | INFO     | Loaded config.yaml successfully.
+2026-12-13 14:27:44 | INFO     | [Step 1/10] Completed: load_config (0.00s | peak RSS: 196.6 MB)
+2026-12-13 14:27:44 | INFO     | ============================================================
+2026-12-13 14:27:44 | INFO     | [Step 2/10] Starting: load_training_data
+2026-12-13 14:27:51 | INFO     | Raw training records: 1,650,388
+2026-12-13 14:27:51 | INFO     | [Step 2/10] Completed: load_training_data (6.61s | peak RSS: 1963.6 MB)
+2026-12-13 14:27:51 | INFO     | ============================================================
+2026-12-13 14:27:51 | INFO     | [Step 3/10] Starting: filter_training_data
+2026-12-13 14:27:51 | INFO     | Training date filter (>= 2018-01-01): dropped 247,254 legacy rows (1,403,134 remaining)
+2026-12-13 14:27:51 | INFO     |   Classes absent after 2018-01-01: ['Other Financial Services']
+2026-12-13 14:27:51 | INFO     | Retired class filter (active since 2019-12-31): no additional retired classes found
+2026-12-13 14:27:51 | INFO     | Training records after filtering: 1,403,134 / 1,650,388 (10 active classes)
+2026-12-13 14:27:51 | INFO     | [Step 3/10] Completed: filter_training_data (0.42s | peak RSS: 2109.3 MB)
+2026-12-13 14:27:51 | INFO     | ============================================================
+2026-12-13 14:27:51 | INFO     | [Step 4/10] Starting: load_validation_data
+2026-12-13 14:27:53 | INFO     | Validation records: 537,407
+2026-12-13 14:27:53 | INFO     | [Step 4/10] Completed: load_validation_data (1.75s | peak RSS: 2182.9 MB)
+2026-12-13 14:27:53 | INFO     | ============================================================
+2026-12-13 14:27:53 | INFO     | [Step 5/10] Starting: build_pipeline
+2026-12-13 14:27:53 | INFO     | Pipeline:
+Pipeline(steps=[('features',
+                 FeatureUnion(transformer_list=[('word_tfidf',
+                                                 TfidfVectorizer(dtype=<class 'numpy.float32'>,
+                                                                 max_df=0.95,
+                                                                 max_features=200000,
+                                                                 min_df=5,
+                                                                 ngram_range=(1,
+                                                                              3),
+                                                                 strip_accents='unicode',
+                                                                 sublinear_tf=True,
+                                                                 token_pattern='(?u)\\b(?![xX]{2,}\\b)\\w\\w+\\b')),
+                                                ('char_tfidf',
+                                                 TfidfVectorizer(analyzer='char_wb',
+                                                                 dtype=<class 'numpy.float32'>,
+                                                                 max_df=0.95,
+                                                                 max_features=100000,
+                                                                 min_df=10,
+                                                                 ngram_range=(3,
+                                                                              5),
+                                                                 strip_accents='unicode',
+                                                                 sublinear_tf=True))],
+                              transformer_weights={'char_tfidf': 0.5,
+                                                   'word_tfidf': 1.0})),
+                ('classifier',
+                 LogisticRegression(C=1.0, max_iter=300, random_state=42,
+                                    solver='lbfgs', verbose=1))])
+2026-12-13 14:27:53 | INFO     | [Step 5/10] Completed: build_pipeline (0.01s | peak RSS: 2186.6 MB)
+2026-12-13 14:27:53 | INFO     | ============================================================
+2026-12-13 14:27:53 | INFO     | [Step 6/10] Starting: compute_sample_weights
+2026-12-13 14:27:53 | INFO     | Recency weighting enabled: half_life=1.5y, min_weight=0.15, gap_aware=True (max_gap_days=31)
+2026-12-13 14:27:53 | INFO     |   Recency weight range: min=0.2075, mean=0.5795, max=1.0000
+2026-12-13 14:27:53 | INFO     |   Compressed 1 missing-data gap(s):
+2026-12-13 14:27:53 | INFO     |     2023-08-31 -> 2024-11-01 (428 days)
+2026-12-13 14:27:53 | INFO     | Tempered class weighting enabled: alpha=0.35, max_weight=10.0
+2026-12-13 14:27:53 | INFO     |   Card Products                      : 1.1096
+2026-12-13 14:27:53 | INFO     |   Consumer Lending                   : 2.1155
+2026-12-13 14:27:53 | INFO     |   Credit Reporting                   : 0.5259
+2026-12-13 14:27:53 | INFO     |   Debt Collection                    : 0.9328
+2026-12-13 14:27:53 | INFO     |   Debt/Credit Management             : 7.5390
+2026-12-13 14:27:53 | INFO     |   Deposit Accounts                   : 1.2214
+2026-12-13 14:27:53 | INFO     |   Money Transfer & Virtual Currency  : 1.6376
+2026-12-13 14:27:53 | INFO     |   Mortgage                           : 1.2761
+2026-12-13 14:27:53 | INFO     |   Student Loan                       : 1.9174
+2026-12-13 14:27:53 | INFO     |   Vehicle Loan                       : 1.8240
+2026-12-13 14:27:53 | INFO     | Combined normalized sample_weight: min=0.2492, mean=1.0000, max=17.2193
+2026-12-13 14:27:53 | INFO     | [Step 6/10] Completed: compute_sample_weights (0.32s | peak RSS: 2285.8 MB)
+2026-12-13 14:27:53 | INFO     | ============================================================
+2026-12-13 14:27:53 | INFO     | [Step 7/10] Starting: fit_transform_features

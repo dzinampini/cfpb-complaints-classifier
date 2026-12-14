@@ -1,0 +1,23 @@
+                                   precision    recall  f1-score   support
+
+                    Card Products       0.67      0.75      0.71     20751
+                 Consumer Lending       0.35      0.71      0.47      3438
+                 Credit Reporting       0.97      0.89      0.93    388897
+                  Debt Collection       0.51      0.75      0.61     39157
+           Debt/Credit Management       0.31      0.21      0.25      1392
+                 Deposit Accounts       0.81      0.81      0.81     27028
+Money Transfer & Virtual Currency       0.89      0.92      0.90     37621
+                         Mortgage       0.81      0.90      0.85      6815
+         Other Financial Services       0.00      0.00      0.00         0
+                     Student Loan       0.58      0.83      0.68      6892
+                     Vehicle Loan       0.44      0.79      0.56      5416
+
+                         accuracy                           0.87    537407
+                        macro avg       0.58      0.69      0.62    537407
+                     weighted avg       0.89      0.87      0.88    537407
+
+
+Accuracy: 0.866611339264282
+Macro F1: 0.6151727275127515
+Weighted F1: 0.8761722315334002
+Training time: 11233.349260807037

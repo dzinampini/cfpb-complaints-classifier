@@ -1,0 +1,24 @@
+model:
+  type: Pipeline
+  steps:
+    - name: tfidf
+      type: TfidfVectorizer
+      parameters:
+        lowercase: true
+        strip_accents: unicode
+        ngram_range: [1, 2]
+        min_df: 5
+        max_df: 0.95
+        max_features: 200000
+        sublinear_tf: true
+        dtype: float32
+    - name: classifier
+      type: LogisticRegression
+      parameters:
+        class_weight: null
+        solver: lbfgs
+        max_iter: 200
+        C: 3.0
+        random_state: 42
+        verbose: 1
+        tol: 0.0001

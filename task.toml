@@ -1,0 +1,5 @@
+title="Consumer Financial Complaint Classification Using Classical Machine Learning"
+description="I developed a supervised multiclass text classification model to address the problem of automatically categorising consumer financial complaints into the appropriate financial product categories based on the descriptions provided by consumers. Using Scikit-learn's Logistic Regression classifier, I applied Term Frequency–Inverse Document Frequency (TF-IDF) to convert complaint narratives into numerical features, incorporating both individual words (unigrams) and two-word combinations (bigrams). I used a prepared dataset from the CFPB Consumer Complaint Database, which I divided into training, validation and testing sets based on complaint dates to preserve chronological order. The model was then trained to learn the relationship between complaint narratives and their corresponding financial product categories, with the aim of predicting the appropriate category for previously unseen complaints."
+algorithm="logistic regression"
+model=""
+dataset="CFPB Consumer Complaint Database"

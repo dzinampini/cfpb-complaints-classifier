@@ -1,0 +1,22 @@
+{
+  "run_name": "run-11",
+  "split": "testing",
+  "n_samples": 502168,
+  "accuracy": 0.8478198531168852,
+  "macro_f1": 0.7042185960153845,
+  "weighted_f1": 0.8429761386900556,
+  "log_loss": 0.5055316686630249,
+  "inference_time_seconds": 74.4475769996643,
+  "classes": [
+    "Card Products",
+    "Consumer Lending",
+    "Credit Reporting",
+    "Debt Collection",
+    "Debt/Credit Management",
+    "Deposit Accounts",
+    "Money Transfer & Virtual Currency",
+    "Mortgage",
+    "Student Loan",
+    "Vehicle Loan"
+  ]
+}

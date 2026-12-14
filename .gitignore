@@ -1,0 +1,63 @@
+# Virtual environments
+venv/
+.venv/
+env/
+ENV/
+
+# Python bytecode & caches
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Jupyter notebooks
+.ipynb_checkpoints/
+
+# Environment variables & secrets
+.env
+.env.*
+!.env.example
+
+# macOS & OS metadata
+.DS_Store
+**/.DS_Store
+Thumbs.db
+._*
+
+# IDEs & editors
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Large datasets (exceed GitHub's 100 MB file limit)
+environment/inputs/data/raw/
+environment/inputs/data/processed/
+*.csv
+*.tsv
+*.parquet
+*.feather
+*.zip
+
+# Trained binary model artifacts (reproducible via experiment.py / trainer.py;
+# use Git LFS if you want to version specific checkpoints)
+*.joblib
+*.pkl
+*.pickle
+*.h5
+*.pt
+*.onnx
+
+# Matplotlib / temporary runtime caches
+.matplotlib/
+
+# Optional: uncomment below if you do not want to commit per-run logs or traces
+# environment/inputs/runs/*/training.log
+# environment/inputs/logs/traces/*.jsonl

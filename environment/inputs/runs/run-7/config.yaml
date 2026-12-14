@@ -1,0 +1,41 @@
+model:
+  type: Pipeline
+  steps:
+    - name: tfidf
+      type: TfidfVectorizer
+      parameters:
+        lowercase: true
+        strip_accents: unicode
+        ngram_range: [1, 2]
+        min_df: 5
+        max_df: 0.95
+        max_features: 200000
+        sublinear_tf: true
+        dtype: float32
+    - name: classifier
+      type: LogisticRegression
+      parameters:
+        class_weight: null
+        solver: lbfgs
+        max_iter: 200
+        C: 3.0
+        random_state: 42
+        verbose: 1
+        tol: 0.0001
+
+training_filter:
+  min_train_date: "2018-01-01"
+  drop_retired_classes: true
+  active_within_years: 5
+
+sample_weighting:
+  recency:
+    enabled: true
+    half_life_years: 1.5
+    min_weight: 0.15
+    gap_aware: true
+    max_gap_days: 31
+  tempered_class_weight:
+    enabled: true
+    alpha: 0.45
+    max_weight: 10.0
